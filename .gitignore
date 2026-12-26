@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+outputs/
+*.pkl
+*.onnx.data
+.DS_Store
