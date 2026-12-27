@@ -1,4 +1,4 @@
-"""Generate 5 real golden parity test vectors from v1.0 ONNX for Android C++ unit tests."""
+"""Generate 5 real golden parity test vectors from PaveNet 1D-CNN ONNX for Android tests."""
 
 from __future__ import annotations
 
@@ -14,21 +14,13 @@ if ROOT_DIR not in sys.path:
 import numpy as np
 import onnxruntime as ort
 
-from src.dataset import load_trip_pkl
-from src.features import (
-    FEATURE_SETS,
-    STATIONARY_GATE_KMH,
-    STRIDE,
-    WINDOW_SIZE,
-    extract_window_features_from_residuals,
-)
-from src.physics import QuarterCarKalmanFilter
+from src.dataset import build_trip_dataset
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate 5 real golden parity vectors for Android C++.")
+    parser = argparse.ArgumentParser(description="Generate 5 real golden parity vectors for Android.")
     parser.add_argument("--data-dir", required=True, help="Directory containing larisa_07_10_2023.pkl")
-    parser.add_argument("--out-dir", default="outputs/v1.0", help="Directory containing v1.0 ONNX & training_report.json")
+    parser.add_argument("--out-dir", default="outputs/v1.0-cnn", help="Directory containing ONNX & training_report.json")
     args = parser.parse_args()
 
     report_path = os.path.join(args.out_dir, "training_report.json")
@@ -38,52 +30,34 @@ def main() -> None:
     with open(report_path, "r", encoding="utf-8") as f:
         report = json.load(f)
 
-    variant = report["selected_variant"]
-    feat_cols = FEATURE_SETS[variant]
-
     sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
-    in_name = sess.get_inputs()[0].name
+    in_wf = sess.get_inputs()[0].name
+    in_spd = sess.get_inputs()[1].name
     out_name = sess.get_outputs()[0].name
 
-    print(f"Loading real 100 Hz Larisa telemetry for {variant} ({feat_cols})...")
-    uniform_trip, _ = load_trip_pkl(larisa_path)
-    z_grid = uniform_trip["accel_z"]
-    v_grid = uniform_trip["speed_kmh"]
+    X_wf, X_spd, _, _ = build_trip_dataset(larisa_path)
 
-    # Step KF continuously and capture 5 real windows (cold-start verified per standalone test)
     buckets = {0: None, 1: None, 2: None, 3: None}
     low_speed_edge = None
 
-    for start in range(0, len(z_grid) - WINDOW_SIZE + 1, STRIDE):
-        end = start + WINDOW_SIZE
-        speed_kmh = float(v_grid[end - 1])
-        if speed_kmh < STATIONARY_GATE_KMH:
-            continue
+    for i in range(len(X_wf)):
+        wf_1 = X_wf[i : i + 1]        # [1, 1, 50] Float32
+        spd_1 = X_spd[i : i + 1]      # [1, 1] Float32
+        speed_val = float(spd_1[0, 0])
 
-        raw_z_50 = z_grid[start:end].astype(np.float32)
-
-        # Cold-start KF on this 50-sample window makes every unit test completely standalone in C++
-        kf = QuarterCarKalmanFilter()
-        residuals_50 = kf.filter_stream(raw_z_50)
-        feats_dict = extract_window_features_from_residuals(residuals_50, speed_kmh)
-
-        x = np.array([[feats_dict[c] for c in feat_cols]], dtype=np.float32)
-        logits = sess.run([out_name], {in_name: x})[0][0]
+        logits = sess.run([out_name], {in_wf: wf_1, in_spd: spd_1})[0][0]
         ri_class = int(np.argmax(logits))
 
         vec = {
-            "kf_mode": "cold_start_reset_before_window",
-            "speed_kmh": round(speed_kmh, 4),
-            "raw_z_50": [round(float(v), 6) for v in raw_z_50],
-            "expected_residuals_50_first5": [round(float(v), 6) for v in residuals_50[:5]],
-            "expected_features": {c: float(feats_dict[c]) for c in feat_cols},
+            "speed_kmh": round(speed_val, 4),
+            "waveform_z_50": [round(float(v), 6) for v in wf_1[0, 0]],
             "expected_logits": [float(v) for v in logits],
             "expected_ri_class": ri_class,
         }
 
-        if speed_kmh >= 20.0 and buckets[ri_class] is None:
+        if speed_val >= 20.0 and buckets[ri_class] is None:
             buckets[ri_class] = vec
-        elif 5.0 <= speed_kmh <= 15.0 and ri_class in (1, 2, 3) and low_speed_edge is None:
+        elif 5.0 <= speed_val <= 15.0 and ri_class in (1, 2, 3) and low_speed_edge is None:
             low_speed_edge = vec
 
         if all(v is not None for v in buckets.values()) and low_speed_edge is not None:
@@ -95,13 +69,11 @@ def main() -> None:
 
     payload = {
         "model_file": "PaveNet_Edge_Model.onnx",
-        "model_version": "v1.0",
-        "selected_variant": variant,
-        "input_name": in_name,
+        "model_version": report["model_version"],
+        "exported_choice": report["exported_choice"],
+        "input_names": [in_wf, in_spd],
         "output_name": out_name,
-        "feature_order": feat_cols,
-        "kf_spec": report["kf_spec"],
-        "dwt_spec": report["dwt_spec"],
+        "window_spec": report["window_spec"],
         "vectors": vectors,
     }
 
@@ -109,8 +81,7 @@ def main() -> None:
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
-    found = [v["name"] for v in vectors]
-    print(f"[OK] Wrote {len(vectors)} real golden vectors ({found}) to {out_path}")
+    print(f"[OK] Wrote {len(vectors)} real golden vectors ({[v['name'] for v in vectors]}) to {out_path}")
 
 
 if __name__ == "__main__":
