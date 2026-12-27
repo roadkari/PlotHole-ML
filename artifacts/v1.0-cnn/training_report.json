@@ -1,0 +1,345 @@
+{
+  "model_version": "v1.0-cnn",
+  "architecture": "PaveNet1DCNN",
+  "trainable_params": 5884,
+  "exported_choice": "choice1_strict_severity",
+  "inputs": {
+    "waveform": {
+      "shape": [
+        "batch_size",
+        1,
+        50
+      ],
+      "dtype": "float32",
+      "units": "m/s^2 gravity-free vertical"
+    },
+    "speed_kmh": {
+      "shape": [
+        "batch_size",
+        1
+      ],
+      "dtype": "float32",
+      "units": "km/h"
+    }
+  },
+  "output": {
+    "ri_class_scores": {
+      "shape": [
+        "batch_size",
+        4
+      ],
+      "dtype": "float32",
+      "type": "raw_logits"
+    }
+  },
+  "embedded_norm_stats": {
+    "wf_mean": 0.00011705775250447914,
+    "wf_scale": 0.3817680776119232,
+    "speed_mean": 44.570037841796875,
+    "speed_scale": 24.394081115722656
+  },
+  "window_spec": {
+    "sampling_rate_hz": 100.0,
+    "window_size": 50,
+    "stride": 25,
+    "stationary_gate_kmh": 5.0
+  },
+  "benchmark_5fold_cv": {
+    "choice1_strict_severity": {
+      "choice": "choice1_strict_severity",
+      "bump_policy": "keep",
+      "oof_macro_f1": 0.5925,
+      "fold_macro_f1s": [
+        0.5747,
+        0.5377,
+        0.6391,
+        0.4815,
+        0.7407
+      ],
+      "median_best_epoch": 18,
+      "struct_pothole_manhole_recall_ge2_pct": 61.57,
+      "struct_pothole_manhole_recall_3_pct": 37.74,
+      "bump_red_pct": 5.99,
+      "bump_ge2_pct": 37.45,
+      "smooth_false_ge2_pct": 0.08,
+      "oof_confusion_matrix": [
+        [
+          7031,
+          480,
+          6,
+          0
+        ],
+        [
+          91,
+          791,
+          187,
+          21
+        ],
+        [
+          31,
+          219,
+          188,
+          56
+        ],
+        [
+          9,
+          38,
+          33,
+          51
+        ]
+      ],
+      "oof_anomaly_breakdown": {
+        "bump": {
+          "0": 20,
+          "1": 147,
+          "2": 84,
+          "3": 16
+        },
+        "crack": {
+          "0": 69,
+          "1": 567,
+          "2": 148,
+          "3": 52
+        },
+        "depression": {
+          "0": 32,
+          "1": 205,
+          "2": 107,
+          "3": 31
+        },
+        "manhole": {
+          "0": 10,
+          "1": 129,
+          "2": 69,
+          "3": 29
+        },
+        "smooth": {
+          "0": 7031,
+          "1": 480,
+          "2": 6,
+          "3": 0
+        }
+      }
+    },
+    "choice2a_cap_bumps_at_2": {
+      "choice": "choice2a_cap_bumps_at_2",
+      "bump_policy": "cap2",
+      "oof_macro_f1": 0.5915,
+      "fold_macro_f1s": [
+        0.5778,
+        0.5515,
+        0.6279,
+        0.4995,
+        0.7187
+      ],
+      "median_best_epoch": 34,
+      "struct_pothole_manhole_recall_ge2_pct": 61.57,
+      "struct_pothole_manhole_recall_3_pct": 37.74,
+      "bump_red_pct": 7.12,
+      "bump_ge2_pct": 33.71,
+      "smooth_false_ge2_pct": 0.17,
+      "oof_confusion_matrix": [
+        [
+          7040,
+          464,
+          10,
+          3
+        ],
+        [
+          94,
+          830,
+          143,
+          23
+        ],
+        [
+          30,
+          239,
+          173,
+          61
+        ],
+        [
+          8,
+          37,
+          28,
+          49
+        ]
+      ],
+      "oof_anomaly_breakdown": {
+        "bump": {
+          "0": 19,
+          "1": 158,
+          "2": 71,
+          "3": 19
+        },
+        "crack": {
+          "0": 71,
+          "1": 611,
+          "2": 102,
+          "3": 52
+        },
+        "depression": {
+          "0": 33,
+          "1": 215,
+          "2": 95,
+          "3": 32
+        },
+        "manhole": {
+          "0": 9,
+          "1": 122,
+          "2": 76,
+          "3": 30
+        },
+        "smooth": {
+          "0": 7040,
+          "1": 464,
+          "2": 10,
+          "3": 3
+        }
+      }
+    },
+    "choice2b_suppress_bumps": {
+      "choice": "choice2b_suppress_bumps",
+      "bump_policy": "zero",
+      "oof_macro_f1": 0.562,
+      "fold_macro_f1s": [
+        0.508,
+        0.5304,
+        0.59,
+        0.48,
+        0.7337
+      ],
+      "median_best_epoch": 26,
+      "struct_pothole_manhole_recall_ge2_pct": 64.71,
+      "struct_pothole_manhole_recall_3_pct": 39.62,
+      "bump_red_pct": 12.06,
+      "bump_ge2_pct": 41.63,
+      "smooth_false_ge2_pct": 0.31,
+      "oof_confusion_matrix": [
+        [
+          7095,
+          549,
+          87,
+          43
+        ],
+        [
+          88,
+          675,
+          110,
+          36
+        ],
+        [
+          31,
+          190,
+          145,
+          61
+        ],
+        [
+          7,
+          35,
+          22,
+          58
+        ]
+      ],
+      "oof_anomaly_breakdown": {
+        "bump": {
+          "0": 25,
+          "1": 125,
+          "2": 76,
+          "3": 31
+        },
+        "crack": {
+          "0": 81,
+          "1": 572,
+          "2": 118,
+          "3": 71
+        },
+        "depression": {
+          "0": 35,
+          "1": 198,
+          "2": 97,
+          "3": 49
+        },
+        "manhole": {
+          "0": 10,
+          "1": 130,
+          "2": 62,
+          "3": 35
+        },
+        "smooth": {
+          "0": 7070,
+          "1": 424,
+          "2": 11,
+          "3": 12
+        }
+      }
+    }
+  },
+  "unseen_city_stress_test": {
+    "choice1_strict_severity": {
+      "thessaloniki_01_10_2023.pkl": {
+        "windows": 5548,
+        "class_pct": [
+          85.54,
+          10.51,
+          3.41,
+          0.54
+        ],
+        "max_abs_logit": 11.128
+      },
+      "thessaloniki_19_11_2023.pkl": {
+        "windows": 6412,
+        "class_pct": [
+          64.91,
+          20.82,
+          9.37,
+          4.9
+        ],
+        "max_abs_logit": 28.399
+      }
+    },
+    "choice2a_cap_bumps_at_2": {
+      "thessaloniki_01_10_2023.pkl": {
+        "windows": 5548,
+        "class_pct": [
+          86.05,
+          9.17,
+          2.74,
+          2.04
+        ],
+        "max_abs_logit": 13.418
+      },
+      "thessaloniki_19_11_2023.pkl": {
+        "windows": 6412,
+        "class_pct": [
+          65.91,
+          19.68,
+          9.37,
+          5.04
+        ],
+        "max_abs_logit": 33.008
+      }
+    },
+    "choice2b_suppress_bumps": {
+      "thessaloniki_01_10_2023.pkl": {
+        "windows": 5548,
+        "class_pct": [
+          86.12,
+          9.07,
+          2.67,
+          2.14
+        ],
+        "max_abs_logit": 5.046
+      },
+      "thessaloniki_19_11_2023.pkl": {
+        "windows": 6412,
+        "class_pct": [
+          66.28,
+          18.34,
+          9.01,
+          6.36
+        ],
+        "max_abs_logit": 9.507
+      }
+    }
+  }
+}
